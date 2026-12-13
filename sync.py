@@ -22,7 +22,7 @@ ROOT = HERE.parent
 # Which BazLib Lua files each addon uses; they go in its Libs folder.
 ADDONS = {
     "BazBars": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua"],
-    "BazGPS": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua"],
+    "BazGPS": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazHost.lua"],
     "BazLoot": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
     "BazQuest": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazHost.lua"],
     "BazTip": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
