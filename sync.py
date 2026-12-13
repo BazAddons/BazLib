@@ -25,7 +25,7 @@ ADDONS = {
     "BazGPS": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua"],
     "BazLoot": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua"],
     "BazQuest": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua"],
-    "WoWFM": ["BazSettings.lua", "BazShared.lua"],
+    "WoWFM": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua"],
 }
 
 
