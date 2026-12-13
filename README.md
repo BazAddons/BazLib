@@ -17,7 +17,7 @@ The private files are kept private on purpose: a change made for one addon can't
 ## Working on it
 
 1. Edit the files here. Never edit an addon's copy.
-2. For `BazShared.lua`, raise `VERSION` whenever behaviour changes, and follow the rules at the top of the file.
+2. For `BazShared.lua`, raise `VERSION` whenever behavior changes, and follow the rules at the top of the file.
 3. Run `python sync.py` to copy BazLib into each addon next to this folder.
 4. Test each addon, then commit its updated `Libs` folder in that addon's repository.
 
