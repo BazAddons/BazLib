@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Copy BazLib into each Baz addon's Libs folder.
+"""Copy BazLib into each Baz addon (Lua into Libs, art into Skin/Assets).
 
 BazLib is edited only here. Run this after a change, then test and commit
 each addon: every addon carries its own copy, so players never download
@@ -19,14 +19,28 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 
-# Which BazLib files each addon uses, and where its Libs folder is.
+# Which BazLib Lua files each addon uses; they go in its Libs folder.
 ADDONS = {
     "BazBars": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua"],
     "BazGPS": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua"],
-    "BazLoot": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua"],
+    "BazLoot": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua"],
     "BazQuest": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua"],
     "WoWFM": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua"],
 }
+
+# Art and fonts every addon gets, from BazLib's Assets folder to the path
+# inside the addon that BazSettings and BazSkin read them from.
+ASSETS = {
+    "Assets/DORISBR.TTF": "Skin/Assets/DORISBR.TTF",
+}
+
+
+def copies(addon):
+    """(source, target) pairs for one addon."""
+    for name in ADDONS[addon]:
+        yield HERE / name, ROOT / addon / "Libs" / name
+    for source, target in ASSETS.items():
+        yield HERE / source, ROOT / addon / target
 
 
 def main():
@@ -41,18 +55,15 @@ def main():
     for addon, files in ADDONS.items():
         if only and addon not in only:
             continue
-        libs = ROOT / addon / "Libs"
         if not (ROOT / addon).is_dir():
             print(f"  {addon}: not found, skipped")
             continue
-        for name in files:
-            source, target = HERE / name, libs / name
-            same = target.exists() and filecmp.cmp(source, target, shallow=False)
-            if same:
+        for source, target in copies(addon):
+            if target.exists() and filecmp.cmp(source, target, shallow=False):
                 continue
-            differs.append(f"{addon}/Libs/{name}")
+            differs.append(str(target.relative_to(ROOT)).replace("\\", "/"))
             if not check:
-                libs.mkdir(exist_ok=True)
+                target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(source, target)
     verb = "differ" if check else "updated"
     if differs:
