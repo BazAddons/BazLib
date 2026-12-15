@@ -25,4 +25,4 @@ The private files are kept private on purpose: a change made for one addon can't
 
 ## License
 
-GPL-2.0-or-later. See `LICENSE`.
+MIT License. See `LICENSE`.

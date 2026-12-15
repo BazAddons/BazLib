@@ -1,4 +1,4 @@
--- SPDX-License-Identifier: GPL-2.0-or-later
+-- SPDX-License-Identifier: MIT
 -- Part of BazLib (github.com/BazAddons/BazLib). Edit it there, then run
 -- sync.py to copy it into each addon; never edit an addon's copy.
 -- Embedded separately by each addon: each addon gets its own button.
@@ -13,8 +13,9 @@
 --       icon = "Interface\\Icons\\...",     -- texture path or file ID
 --       version = "001",                    -- optional, shown in the tooltip
 --       store = function() return BazQuestDB end,  -- saves mode and angle
---       click = function(button) end,       -- "LeftButton", "RightButton" or "MiddleButton"
---       hints = { "Click for settings", "Right-click to ..." },
+--       settings = function() end,          -- left-click: always opens the settings
+--       rightClick = { "open your bags", function() end },   -- optional quick action
+--       middleClick = { "show hidden items", function() end }, -- optional second one
 --       defaultAngle = 215,                 -- optional, degrees around the minimap
 --       description = "...",                -- optional, replaces the setting's description
 --       tooltip = function(tooltip) end,    -- optional: fill the tooltip yourself
@@ -22,16 +23,53 @@
 --       liveTooltip = true,                 -- optional: rebuild it 4 times a second while hovered
 --       tooltipKey = function() end,        -- optional: rebuild only when this value changes
 --   })
+--
+-- Every Baz addon's button works the same way: left-click opens its
+-- settings, right-click does its one quick action, middle-click its second.
+-- The tooltip says so in the same words everywhere ("Left-click for
+-- settings", "Right-click to ...", "Middle-click to ...").
+--
+--   launcher:Click(button)                  -- what a click on the button does
+--   launcher:Hints()                        -- the click lines, in order
 --   launcher:GetButton()                    -- the button, made if needed
 --   launcher:RefreshTooltip()               -- rebuild the tooltip now, if it's showing
 --   launcher:AddToSettings(spec)            -- the "Settings launcher" choice
 --   launcher:Initialize()                   -- once saved variables are loaded
+--   private.BazLauncher.Ring(frame, size)   -- the button's round frame, for
+--                                           -- anything else round
 local _, private = ...
 private.BazLauncher = {}
 
 local BUTTON_SIZE = 31
 local RADIUS_OFFSET = 10
 local DEFAULT_ANGLE = 215
+
+-- The minimap button's round frame: a dark disc, a round picture and the
+-- game's gold tracking border, sized for a button of `size` (31, the
+-- minimap button's own, by default) and centered on `parent`. Anything
+-- round that should look like a minimap button can wear it.
+-- Returns { bg, icon, border }; put the picture in icon.
+function private.BazLauncher.Ring(parent, size)
+    local scale = (size or BUTTON_SIZE) / BUTTON_SIZE
+    local ring = {}
+    ring.bg = parent:CreateTexture(nil, "BACKGROUND")
+    ring.bg:SetSize(24 * scale, 24 * scale)
+    ring.bg:SetPoint("CENTER")
+    ring.bg:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
+    ring.bg:SetVertexColor(0.1, 0.1, 0.15, 0.8)
+    ring.icon = parent:CreateTexture(nil, "ARTWORK")
+    ring.icon:SetSize(20 * scale, 20 * scale)
+    ring.icon:SetPoint("CENTER")
+    ring.icon:SetMask("Interface\\CHARACTERFRAME\\TempPortraitAlphaMask")
+    -- The border's ring sits in the top-left of its art, so it's placed
+    -- from the button's top-left corner.
+    local half = (size or BUTTON_SIZE) / 2
+    ring.border = parent:CreateTexture(nil, "OVERLAY")
+    ring.border:SetSize(50 * scale, 50 * scale)
+    ring.border:SetPoint("TOPLEFT", parent, "CENTER", -half, half)
+    ring.border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+    return ring
+end
 
 -- The round minimap button.
 local function CreateButton(launcher)
@@ -42,23 +80,8 @@ local function CreateButton(launcher)
     btn:SetFrameLevel(8)
     btn:SetClampedToScreen(true)
 
-    local bg = btn:CreateTexture(nil, "BACKGROUND")
-    bg:SetSize(24, 24)
-    bg:SetPoint("CENTER")
-    bg:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
-    bg:SetVertexColor(0.1, 0.1, 0.15, 0.8)
-
-    local icon = btn:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(20, 20)
-    icon:SetPoint("CENTER")
-    icon:SetTexture(options.icon)
-    icon:SetMask("Interface\\CHARACTERFRAME\\TempPortraitAlphaMask")
-    btn.Icon = icon
-
-    local border = btn:CreateTexture(nil, "OVERLAY")
-    border:SetSize(50, 50)
-    border:SetPoint("TOPLEFT")
-    border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+    btn.Icon = private.BazLauncher.Ring(btn).icon
+    btn.Icon:SetTexture(options.icon)
 
     local highlight = btn:CreateTexture(nil, "HIGHLIGHT")
     highlight:SetSize(BUTTON_SIZE, BUTTON_SIZE)
@@ -70,7 +93,7 @@ local function CreateButton(launcher)
     btn:SetScript("OnClick", function(self, which)
         if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
         if launcher.ticker then launcher.ticker:Hide() end
-        options.click(which)
+        launcher:Click(which)
     end)
 
     -- Tooltip: opens towards the middle of the screen. An addon can fill it
@@ -116,7 +139,7 @@ local function CreateButton(launcher)
             local version = type(options.version) == "function" and options.version() or options.version
             if version then GameTooltip:AddLine("Version " .. tostring(version), 0.8, 0.8, 0.8) end
             GameTooltip:AddLine(" ")
-            for _, hint in ipairs(options.hints or { "Click for settings" }) do
+            for _, hint in ipairs(launcher:Hints()) do
                 GameTooltip:AddLine(hint, 0.5, 0.5, 0.5)
             end
         end
@@ -143,6 +166,19 @@ end
 function private.BazLauncher:Create(options)
     local launcher = { options = options }
     function launcher:RefreshTooltip() end -- replaced once the button exists
+    -- Left-click (or any click without an action) opens the settings.
+    function launcher:Click(which)
+        local o = self.options
+        local action = (which == "RightButton" and o.rightClick) or (which == "MiddleButton" and o.middleClick)
+        if action then action[2]() elseif o.settings then o.settings() end
+    end
+    function launcher:Hints()
+        local o = self.options
+        local hints = { "Left-click for settings" }
+        if o.rightClick then hints[#hints + 1] = "Right-click to " .. o.rightClick[1] end
+        if o.middleClick then hints[#hints + 1] = "Middle-click to " .. o.middleClick[1] end
+        return hints
+    end
     function launcher:PlaceButton(angle)
         local btn = self.button
         if not btn then return end
@@ -202,7 +238,7 @@ function private.BazLauncher:Create(options)
             self.entry = self.entry or { text = options.name, icon = tostring(options.icon),
                 func = function(_, input)
                     if launcher:GetMode() == "compartment" then
-                        options.click(type(input) == "table" and input.buttonName or "LeftButton")
+                        launcher:Click(type(input) == "table" and input.buttonName or "LeftButton")
                     end
                 end }
             self.compartment = compartment

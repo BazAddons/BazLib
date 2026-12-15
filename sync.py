@@ -23,6 +23,7 @@ ROOT = HERE.parent
 ADDONS = {
     "BazBags": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazHost.lua"],
     "BazBars": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua"],
+    "BazChat": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
     "BazGPS": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazHost.lua"],
     "BazLoot": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
     "BazPlates": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
