@@ -36,6 +36,11 @@ ADDONS = {
 # inside the addon that BazSettings and BazSkin read them from.
 ASSETS = {
     "Assets/DORISBR.TTF": "Skin/Assets/DORISBR.TTF",
+    # Grey copies of Camelot's window frame, for Retail (BazShared's
+    # CamelotFrame). Made by _art/frames/grey_frames.py.
+    "Assets/CamelotCorners.tga": "Skin/Assets/CamelotCorners.tga",
+    "Assets/CamelotEdges.tga": "Skin/Assets/CamelotEdges.tga",
+    "Assets/CamelotSides.tga": "Skin/Assets/CamelotSides.tga",
 }
 
 
