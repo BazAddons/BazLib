@@ -34,7 +34,12 @@ plain:SetCloseShown(true)
 plain:SetWindowIcon(137083)
 ```
 
+Standalone windows share the DIALOG layer. Clicking a window or one of its controls brings that window forward. Child panels inherit their parent's layer and move with it. Reserve an explicit higher layer such as FULLSCREEN_DIALOG for modal prompts.
+
 Standard titled windows with an icon use the original small bronze ring and edge from Forever's `HeldBagLayout`. Omit `icon` for the Options style. Set `close=false` to hide the X. With `titleBar=false` the simple metal frame defaults to no X. Icon and X changes leave all content anchors alone. Keep interactive content clear of the corners when using overlays on a plain frame. Use `portraitActions` for the shortcuts below. Optional `onMove(window)` runs when dragging ends and `onClose(window)` replaces the X action. Pass `movable=false` to disable dragging. Existing custom frames can opt in with `host:AttachWindowIcon(frame, asset, actions)` and `host:AttachWindowClose(frame, callback)`.
+
+Call `window:SetResizable(true)` and set resize bounds before attaching `local grip = host:CreateWindowResizeGrip(window, { onFinish = savePosition })`. Reserve 36 units at the bottom right. The grip finishes on left-button release or hide. Use `grip:FinishSizing()` for an interrupted drag. Optional `parent` and `above` frames control visibility and stacking. The `canStart`, `onStart`, `onFinish` and `tooltip` callbacks receive the window. A plain tooltip string also works.
+
 
 ### Thin windows
 
@@ -100,6 +105,12 @@ Call `host:AttachSettingsPortrait(frame)` on an addon window with a top-left por
 ## Quick help
 
 `host:CreateQuickHelp(parent, {rows={{"Shift-click", "Drop a pin"}}})` returns a tutorial bubble. Anchor it with `SetPoint`. The optional fields `title`, `width`, `column` and `beforeShow` set the heading, panel width, second column start and callback to dismiss competing popups. The panel defaults to the lower right of the button. Reanchor `button.panel` for compact toolbars. For several topics, pass `tabs` with an id, name and rows per tab. See BazMap for an example.
+
+## Built-in windows
+
+BazShared adds left-button title dragging and click-to-front to supported WoW panels. Dragged positions are remembered for the current UI session. Combat lockdown prevents new drags, and the maximized world map and Shop are excluded from dragging. No separate mover addon is required.
+
+The Escape menu uses a plain BazLib title bar with the original game buttons. Run `lua tests/panels.lua` from this folder to exercise these behaviors with the BazBags test client.
 
 ## Working on it
 

@@ -16,7 +16,17 @@ for folder in sources:
     lua.execute("""
     host={title="Example", AddonMixin={}, QueueForLogin=function() end}
     private.BazSettings:Install(host,{addonName="BazExample"})
+    local widget=getmetatable(UIParent)
+    function widget:SetFrameStrata(s) self.strata=s end
+    function widget:GetFrameStrata() return self.strata end
+    function widget:SetToplevel(v) self.toplevel=v end
     local early=host:CreateWindow({icon=123})
+    local whisper=host:CreateWindow({title="Whisper"})
+    local modal=host:CreateWindow({strata="FULLSCREEN_DIALOG"})
+    local panel=host:CreateWindow({parent=modal, movable=false})
+    assert(early.toplevel and whisper.toplevel and early.strata=="DIALOG" and whisper.strata==early.strata)
+    assert(modal.toplevel and modal.strata=="FULLSCREEN_DIALOG")
+    assert(panel.toplevel==false and panel.strata==modal.strata)
     assert(early.bazIcon.portrait.texture==123 and early.NineSlice.layoutName=="HeldBagLayout")
     assert(early.bazIcon:GetFrameLevel()<early.NineSlice:GetFrameLevel() and not early.bazIcon.rim)
     local _,parent,point,x,y=early.bazIcon:GetPoint()
@@ -58,7 +68,25 @@ for folder in sources:
                         f:SetTitle("Updated")
                         assert(f.TitleText:GetText()=="Updated")
                     end
-                    f:Show()
+                    local locked, finishes = true, 0
+    local grip = host:CreateWindowResizeGrip(f, {
+        canStart=function() return not locked end,
+        onFinish=function(target) assert(target==f); finishes=finishes+1 end,
+    })
+    function f:StartSizing(point) self.sizingPoint=point end
+    grip.scripts.OnMouseDown(grip,"LeftButton")
+    locked=false
+    grip.scripts.OnMouseDown(grip,"RightButton")
+    assert(not rawget(f,"sizingPoint") and finishes==0)
+    grip.scripts.OnMouseDown(grip,"LeftButton")
+    assert(f.sizingPoint=="BOTTOMRIGHT")
+    grip.scripts.OnMouseUp(grip,"LeftButton")
+    grip:FinishSizing()
+    assert(finishes==1)
+    grip.scripts.OnMouseDown(grip,"LeftButton")
+    grip.scripts.OnHide(grip)
+    assert(finishes==2)
+    f:Show()
                     local anchor=f.content.points[1]
                     assert((not not f.bazIcon)==(not not icon))
                     local hit=f:SetWindowIcon(123)
