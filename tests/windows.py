@@ -1,0 +1,150 @@
+"""Exercise all window combinations with the same stubs used for the backpack."""
+from pathlib import Path
+from sys import argv
+from lupa.lua51 import LuaRuntime
+
+root = Path(__file__).resolve().parents[1]
+sources = [Path(p) for p in argv[1:]] or [root]
+for folder in sources:
+    lua = LuaRuntime(unpack_returned_tuples=True)
+    lua.execute((root.parent/'BazBags/tests/stubs.lua').read_text(encoding='utf8'))
+    private = lua.table()
+    lua.globals().private = private
+    def load(name):
+        lua.compile((folder/name).read_text(encoding='utf8'),name=name)('BazExample',private)
+    load('BazSettings.lua')
+    lua.execute("""
+    host={title="Example", AddonMixin={}, QueueForLogin=function() end}
+    private.BazSettings:Install(host,{addonName="BazExample"})
+    local early=host:CreateWindow({icon=123})
+    assert(early.bazIcon.portrait.texture==123 and early.NineSlice.layoutName=="HeldBagLayout")
+    assert(early.bazIcon:GetFrameLevel()<early.NineSlice:GetFrameLevel() and not early.bazIcon.rim)
+    local _,parent,point,x,y=early.bazIcon:GetPoint()
+    assert(parent==early and point=="TOPLEFT" and x==14 and y==-17 and early.bazIcon.portrait:GetWidth()==36)
+    local single=host:CreateWindowPortrait(UIParent, 456, 30)
+    assert(single:GetScale()==.75 and single.portrait.texture==456 and single.rim.mask)
+    assert(single.rim.atlas=="ui-frame-portraitmetal-cornertopleftsmall")
+    assert(select(4,single.rim:GetPoint())==-27 and select(5,single.rim:GetPoint())==33)
+    """)
+    load('BazLauncher.lua')
+    load('BazSkin.lua')
+    lua.execute("""
+    local settings=0
+    function host:OpenOptionsPanel(key) assert(key=="BazExample");settings=settings+1 end
+    for _,style in ipairs({"standard","thin"}) do
+        for _,title in ipairs({true,false}) do
+            for _,icon in ipairs({false,137083}) do
+                for _,close in ipairs({false,true}) do
+                    local f=host:CreateWindow({style=style,titleBar=title, icon=icon, close=close, title="Backpack",opacity=.67})
+                    assert(not f:IsShown())
+                    if style=="thin" then
+                        assert(not rawget(f,"NineSlice") and not f.bg)
+                        local b=f.bazBorder
+                        assert(b.bands==private.BazSkin.BORDER and b.fill==private.BazSkin.FILL)
+                        assert(b.chamfer==6 and #b.rings==24 and #b.fillParts==3)
+                        assert(b.fillParts[2].rgba[4]==.67 and b:GetFrameLevel()==f:GetFrameLevel())
+                        b:SetSize(132,70)
+                        assert(b.fillParts[2]:GetWidth()==124 and b.fillParts[2]:GetHeight()>0)
+                        assert(b:SetLook(.75,0)==3 and not b.fillParts[2]:IsShown())
+                        assert(b:SetLook(1,.67)==4 and b.fillParts[2]:IsShown())
+                    else
+                        assert(f.bg.alpha==.67 and not f.bazBorder)
+                        assert(f.NineSlice.layoutName==(title and (icon and "HeldBagLayout" or "ButtonFrameTemplateNoPortrait") or "SimplePanelTemplate"))
+                    end
+                    assert((rawget(f,"TitleText")~=nil)==title)
+                    assert((f.bazClose~=nil)==close)
+                    if title then
+                        assert(f.TitleText:GetText()=="Backpack")
+                        f:SetTitle("Updated")
+                        assert(f.TitleText:GetText()=="Updated")
+                    end
+                    f:Show()
+                    local anchor=f.content.points[1]
+                    assert((not not f.bazIcon)==(not not icon))
+                    local hit=f:SetWindowIcon(123)
+                    assert(f.bazIcon.portrait.texture==123 and hit==f:SetWindowIcon(124))
+                    if title and style=="standard" then assert(f.NineSlice.layoutName=="HeldBagLayout") end
+                    hit.scripts.OnClick(hit,"RightButton")
+                    f:SetWindowIcon(nil)
+                    if title and style=="standard" then assert(f.NineSlice.layoutName=="ButtonFrameTemplateNoPortrait") end
+                    assert(not f.bazIcon:IsShown() and not hit:IsVisible())
+                    assert(f.content.points[1]==anchor and f:SetWindowIcon(125)==hit)
+                    f:SetCloseShown(true)
+                    local x=f.bazClose
+                    f:SetCloseShown(false)
+                    assert(not x:IsShown())
+                    f:SetCloseShown(true)
+                    assert(f.bazClose==x and x:IsShown())
+                    x.scripts.OnClick(x)
+                    assert(not f:IsShown())
+                end
+            end
+        end
+    end
+    assert(settings==16)
+    local clicked
+    local bag=host:CreateWindow({icon=123, sideTabs={{id="bank",icon=123,title="Bank"},{id="alt",icon=234,title="Alt",chamfer=true}},
+        onSideTabChanged=function(window,id) clicked=id end})
+    local sides=bag.bazSideTabs
+    local bank,alt=sides.buttons.bank,sides.buttons.alt
+    assert(bank.pullArt.texture==123 and #alt.face==10 and bank.restY==47)
+    assert(select(4,bank:GetPoint())==0 and alt.restY==47+bank:GetHeight()+2)
+    alt.scripts.OnMouseUp(alt,"RightButton",true)
+    alt.scripts.OnMouseUp(alt,"LeftButton",false)
+    assert(not clicked)
+    alt.scripts.OnMouseUp(alt,"LeftButton",true)
+    assert(clicked=="alt" and sides.selected=="alt" and alt.SelectedTexture:IsShown() and not bank.SelectedTexture:IsShown())
+    bag:SetWindowIcon(nil)
+    assert(select(4,bank:GetPoint())==5)
+    bank:Hide()
+    sides:Layout()
+    assert(alt.restY==47)
+    bag:SetWindowIcon(123)
+    assert(select(4,alt:GetPoint())==0)
+    local changes=0
+    local f=host:CreateWindow({width=300,tabs={{id="one",name="General"},{id="two",name="Trainers"}},
+        footerHeight=30, onTabChanged=function(w,key,page)
+            assert(page==w.tabPages[key] and page:IsShown())
+            changes=changes+1
+        end})
+    assert(f.bazGame==f.NineSlice and f.bazClose and f.footer and f.divider)
+    assert(f.selectedTab=="one" and f.tabButtons.one.line:IsShown() and not f.tabPages.two:IsShown())
+    f.tabButtons.two.scripts.OnClick()
+    assert(changes==1 and f.selectedTab=="two" and not f.tabPages.one:IsShown())
+    assert(not f:SelectTab("missing") and f:SelectTab("two") and changes==1)
+    f:SetSize(160,160)
+    local last=f.tabButtons.two
+    assert(last.points[1][4]+last:GetWidth()<=160-28)
+    f:SetCloseShown(false)
+    f:SetWindowIcon(123)
+    assert(f.tabButtons.one.points[1][4]>=40)
+    assert(host:AttachGameFrame(f,.61)==f.bazGame and f.bg:GetAlpha()==.61)
+    local edge=f:CreateTexture()
+    edge.GetTextureFileID=function() return 8069118 end
+    local d=host:CreateWindowDivider(f,edge)
+    assert(d:GetHeight()==8 and d.coords[3]==71/190)
+    edge.GetTexCoord=function() return 0,1/256,0,151/256,1,1/256,1,151/256 end
+    edge.GetTextureFileID=function() return 2406987 end
+    local grey=host:CreateWindowDivider(f,edge)
+    assert(grey:GetHeight()==10 and math.abs(grey.coords[3]-66/256)<.001)
+    assert(host:CreateWindowDivider(f,f:CreateTexture()):GetHeight()==2)
+    local thin=host:CreateWindow({style="thin",borderScale=.75})
+    assert(thin.bazBorder:Draw()==3 and thin.bazBorder.fillAlpha==.97)
+    assert(not thin.bazClose and not thin.bazIcon and not rawget(thin,"TitleText"))
+    local captioned=host:CreateWindow({style="thin", title="Copy chat",close=false})
+    assert(captioned.TitleText:GetText()=="Copy chat" and not captioned.bazClose)
+    local panel=host:CreateWindow({titleBar=false})
+    assert(not panel.bazClose and not panel.bazIcon and not rawget(panel,"TitleText"))
+    local moved,closed=0,0
+    local f=host:CreateWindow({name="ExampleWindow",help={rows={{"Key","Action"}}},
+        onMove=function() moved=moved+1 end,onClose=function(w) closed=closed+1;w:Hide() end})
+    assert(f.bazClose and f.bazHelp and UISpecialFrames[#UISpecialFrames]=="ExampleWindow")
+    f:Show()
+    f.bazHelp.scripts.OnClick()
+    assert(f.bazHelp.panel:IsShown())
+    f.scripts.OnDragStart()
+    f.bazClose.scripts.OnClick(f.bazClose)
+    f.scripts.OnHide(f) -- Stub Hide only flips the visibility flag.
+    assert(moved==1 and closed==1 and not f:IsShown())
+    """)
+    print(folder,'standard, thin and tabbed windows, dividers, portrait actions, optional close and help passed')

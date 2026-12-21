@@ -21,16 +21,17 @@ ROOT = HERE.parent
 
 # Which BazLib Lua files each addon uses; they go in its Libs folder.
 ADDONS = {
-    "BazBags": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazHost.lua"],
-    "BazBars": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua"],
-    "BazDev": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazHost.lua"],
+    "BazBags": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
+    "BazBars": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua"],
+    "BazDev": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
     "BazChat": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
-    "BazGPS": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazHost.lua"],
+    "BazGPS": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
     "BazLoot": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
+    "BazMap": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
     "BazPlates": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
-    "BazQuest": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazHost.lua"],
+    "BazQuest": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
     "BazTip": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
-    "WoWFM": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua"],
+    "WoWFM": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua"],
 }
 
 # Art and fonts every addon gets, from BazLib's Assets folder to the path
@@ -42,10 +43,13 @@ ASSETS = {
 
 def copies(addon):
     """(source, target) pairs for one addon."""
+    target_root = ROOT / addon
+    if addon == "BazMap":
+        target_root = target_root / "addon" / addon
     for name in ADDONS[addon]:
-        yield HERE / name, ROOT / addon / "Libs" / name
+        yield HERE / name, target_root / "Libs" / name
     for source, target in ASSETS.items():
-        yield HERE / source, ROOT / addon / target
+        yield HERE / source, target_root / target
 
 
 def main():
