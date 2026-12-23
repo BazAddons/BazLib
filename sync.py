@@ -23,14 +23,16 @@ ROOT = HERE.parent
 ADDONS = {
     "BazBags": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
     "BazBars": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua"],
+    "BazDPS": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
     "BazDev": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
     "BazChat": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
     "BazGPS": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
     "BazLoot": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
     "BazMap": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
     "BazPlates": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
-    "BazQuest": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
+    "BazQuest": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua", "BazJournal.lua"],
     "BazTip": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua"],
+    "BazUI": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua", "BazHost.lua", "BazJournal.lua"],
     "WoWFM": ["BazSettings.lua", "BazLauncher.lua", "BazShared.lua", "BazSkin.lua"],
 }
 

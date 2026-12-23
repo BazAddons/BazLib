@@ -1,5 +1,9 @@
 # BazLib
 
+For a native StatusBar, call `private.BazSkin.ApplyBarTexture(bar)` and then `bar:SetStatusBarColor(r, g, b)`. This uses the desaturated Forever health fill. Framed progress bars use the same texture automatically.
+
+Use `private.BazSkin.CreateProgressBar(parent, width, options)` for a framed progress bar. The default height is 30. Use `{thin=true}` for a 12-unit bar without text or tick marks. Set `height` to override either size. Call `bar:SetProgress(fraction, caption, extraFraction, color)` with fractions from 0 to 1. The last three arguments are optional. The extra fraction shows rested progress and color accepts an RGB table with `r`, `g` and `b` fields.
+
 Shared Lua components for Baz addons and WoWFM.
 
 **Players never download BazLib.** Each addon carries its own copy in its `Libs` folder, so every addon works completely on its own.
@@ -8,6 +12,7 @@ Shared Lua components for Baz addons and WoWFM.
 
 | File | What it does | Shared? |
 | --- | --- | --- |
+| `BazJournal.lua` | QuestieDB indexing, chains, character completion, zones and waypoints | Private to BazQuest and BazUI. With both installed, BazUI builds the index on demand. |
 | `BazSettings.lua` | Settings windows, the user guide and the look shared by the addons | No. Each addon keeps a private copy. |
 | `BazSkin.lua` | Thin borders, clipped backgrounds, rounded boxes and colors | Each addon keeps a private copy. |
 | `BazLauncher.lua` | Minimap button and addon compartment entry | No. Each addon keeps a private copy. |
@@ -38,8 +43,22 @@ Standalone windows share the DIALOG layer. Clicking a window or one of its contr
 
 Standard titled windows with an icon use the original small bronze ring and edge from Forever's `HeldBagLayout`. Omit `icon` for the Options style. Set `close=false` to hide the X. With `titleBar=false` the simple metal frame defaults to no X. Icon and X changes leave all content anchors alone. Keep interactive content clear of the corners when using overlays on a plain frame. Use `portraitActions` for the shortcuts below. Optional `onMove(window)` runs when dragging ends and `onClose(window)` replaces the X action. Pass `movable=false` to disable dragging. Existing custom frames can opt in with `host:AttachWindowIcon(frame, asset, actions)` and `host:AttachWindowClose(frame, callback)`.
 
-Call `window:SetResizable(true)` and set resize bounds before attaching `local grip = host:CreateWindowResizeGrip(window, { onFinish = savePosition })`. Reserve 36 units at the bottom right. The grip finishes on left-button release or hide. Use `grip:FinishSizing()` for an interrupted drag. Optional `parent` and `above` frames control visibility and stacking. The `canStart`, `onStart`, `onFinish` and `tooltip` callbacks receive the window. A plain tooltip string also works.
+Call `window:SetResizable(true)` and set resize bounds before attaching `local grip = host:CreateWindowResizeGrip(window, { onFinish = savePosition })`. Reserve 36 units at the bottom right. The grip finishes on left-button release or hide. Use `grip:FinishSizing()` for an interrupted drag. Optional `parent` and `above` frames control visibility and stacking. The `canStart`, `onStart`, `onFinish` and `tooltip` callbacks receive the window. An optional `snapSize(window, width, height)` returns the desired dimensions before the window is resized. A plain tooltip string also works.
 
+
+### Plain gold frames
+
+The standard window factory supports three frame variants. A plain window uses the same native gold border without the title strip. Its top edge and corners are mirrored from the original bottom trim.
+
+```lua
+local plain = host:CreateWindow({titleBar = false, width = 320, height = 120})
+local titled = host:CreateWindow({title = "Status"})
+local portrait = host:CreateWindow({title = "Backpack", icon = "Interface\\Icons\\INV_Misc_Bag_08"})
+```
+
+Use `close=true` or `close=false` to control the X independently. Existing calls with `style = "game", titleBar = false` use the same plain frame.
+
+For an existing Game frame, use `host:AttachGameFrame(parent, opacity, false)` to remove the title strip or pass `true` to restore it. The frame's contents, position and sizing remain under the addon's control.
 
 ### Thin windows
 
@@ -75,6 +94,34 @@ window:SelectTab("stars")
 
 Anchor shared actions in `window.footer`. Set `tabInset` to reserve extra header space on the right. `onTabChanged(window, id, page)` runs on a change after initial selection. For custom tab behavior, use `host:CreateWindowTabBar(parent)`, `host:CreateWindowTab(bar, id)` and `button:SetTabState(name, selected, unread)`. To keep an existing frame's sizing and scripts, use `host:AttachGameFrame(parent, opacity)` and anchor a `host:CreateWindowDivider(parent, border.TopEdge)` where needed.
 
+## Context menus
+
+Use `host:OpenContextMenu(owner, generator)` for the same native popup style as the game's chat tabs. The generator receives the owner and root description. Add titles, dividers, checkboxes, radio choices and submenus using the native menu description methods. The helper returns false on clients without the native context-menu API.
+
+```lua
+host:OpenContextMenu(window, function(_, menu)
+    menu:CreateTitle("My addon")
+    menu:CreateCheckbox("Lock window", function() return locked end, function() locked = not locked end)
+    menu:CreateDivider()
+    menu:CreateButton("Settings", function() host:OpenOptionsPanel(host.name) end)
+end)
+```
+
+## Scrollbars
+
+Use the quest tracker's slim native scrollbar with its full-height track and hidden arrow buttons. For a normal scroll frame, the factory attaches the mouse wheel and thumb and hides the bar when its content fits.
+
+```lua
+local scroll = CreateFrame("ScrollFrame", nil, window.content)
+scroll:SetPoint("TOPLEFT")
+scroll:SetPoint("BOTTOMRIGHT", -16, 0)
+local child = CreateFrame("Frame", nil, scroll)
+scroll:SetScrollChild(child)
+local bar = host:CreateScrollBar(window.content, {scrollFrame = scroll})
+```
+
+Use `fade = true` for the settings-style fade and `gap` to adjust the space between the viewport and the bar. Calling `host:CreateScrollBar(parent)` without a scroll frame returns the same rail and thumb ready for custom scrolling, as used by BazQuest's tracker.
+
 ## Side tabs
 
 Supply artwork and a selection handler. BazLib handles the native hover, press, selected state, alignment and spacing. Use `name` for a global frame name, `fallback` for an alternate texture and `chamfer=true` to trim opaque outer corners.
@@ -93,7 +140,9 @@ local window = host:CreateWindow({
 window.bazSideTabs:SetSelected("bags")
 ```
 
-For an existing frame call `host:AttachWindowSideTabs(frame, specs, onSelect)`. It returns the strip. Use `strip.buttons[id]` to access a tab and `strip:Layout()` after changing visibility. Resizing the window updates the layout automatically.
+Use `host:CreateVerticalDivider(parent, pane, "LEFT")` for the native Character panel divider. It follows the pane height and accepts `"RIGHT"` for the opposite edge. Both optional arguments default to the parent and its left edge.
+
+For an existing frame call `host:AttachWindowSideTabs(frame, specs, onSelect)`. It returns the strip. Use `strip.buttons[id]` to access a tab and `strip:Layout()` after changing visibility. Resizing the window updates the layout automatically. Pass `{side = "right"}` as the fourth argument for native right-side artwork. For page-specific groups, start with an empty list, add buttons through `strip:AddTab(spec)`, use `strip:SetVisible({id1, id2})` to show a group, and use `strip:SetEnabled(id, enabled, disabledTooltip)` for unavailable selections.
 
 ## Window portraits
 

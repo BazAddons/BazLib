@@ -24,6 +24,9 @@ for folder in sources:
     local whisper=host:CreateWindow({title="Whisper"})
     local modal=host:CreateWindow({strata="FULLSCREEN_DIALOG"})
     local panel=host:CreateWindow({parent=modal, movable=false})
+    local divider=host:CreateVerticalDivider(modal,panel,"RIGHT")
+    assert(divider.art.atlas=="common-framedivider" and divider:GetWidth()==11)
+    assert(select(3,divider:GetPoint(1))=="TOPRIGHT" and select(3,divider:GetPoint(2))=="BOTTOMRIGHT")
     assert(early.toplevel and whisper.toplevel and early.strata=="DIALOG" and whisper.strata==early.strata)
     assert(modal.toplevel and modal.strata=="FULLSCREEN_DIALOG")
     assert(panel.toplevel==false and panel.strata==modal.strata)
@@ -59,7 +62,11 @@ for folder in sources:
                         assert(b:SetLook(1,.67)==4 and b.fillParts[2]:IsShown())
                     else
                         assert(f.bg.alpha==.67 and not f.bazBorder)
-                        assert(f.NineSlice.layoutName==(title and (icon and "HeldBagLayout" or "ButtonFrameTemplateNoPortrait") or "SimplePanelTemplate"))
+                        assert(f.NineSlice.layoutName==(title and icon and "HeldBagLayout" or "ButtonFrameTemplateNoPortrait"))
+                        if not title then
+                            assert(f.bazGame==f.NineSlice and not f.bazGame.bazTitleBar)
+                            assert(f.bazGame.TopEdge:GetAtlas()==f.bazGame.BottomEdge:GetAtlas())
+                        end
                     end
                     assert((rawget(f,"TitleText")~=nil)==title)
                     assert((f.bazClose~=nil)==close)
@@ -69,24 +76,44 @@ for folder in sources:
                         assert(f.TitleText:GetText()=="Updated")
                     end
                     local locked, finishes = true, 0
-    local grip = host:CreateWindowResizeGrip(f, {
-        canStart=function() return not locked end,
-        onFinish=function(target) assert(target==f); finishes=finishes+1 end,
-    })
-    function f:StartSizing(point) self.sizingPoint=point end
-    grip.scripts.OnMouseDown(grip,"LeftButton")
-    locked=false
-    grip.scripts.OnMouseDown(grip,"RightButton")
-    assert(not rawget(f,"sizingPoint") and finishes==0)
-    grip.scripts.OnMouseDown(grip,"LeftButton")
-    assert(f.sizingPoint=="BOTTOMRIGHT")
-    grip.scripts.OnMouseUp(grip,"LeftButton")
-    grip:FinishSizing()
-    assert(finishes==1)
-    grip.scripts.OnMouseDown(grip,"LeftButton")
-    grip.scripts.OnHide(grip)
-    assert(finishes==2)
-    f:Show()
+                    local grip = host:CreateWindowResizeGrip(f, {
+                        canStart=function() return not locked end,
+                        onFinish=function(target) assert(target==f); finishes=finishes+1 end,
+                    })
+                    local cursorX,cursorY = 600,300
+                    function GetCursorPosition() return cursorX,cursorY end
+                    function IsMouseButtonDown() return true end
+                    function f:GetResizeBounds() return 300,200,450,350 end
+                    function f:GetEffectiveScale() return 2 end
+                    local w,h = f:GetWidth(),f:GetHeight()
+                    local cx,cy = f:GetCenter()
+                    local original = f.points
+                    grip.scripts.OnMouseDown(grip,"LeftButton")
+                    locked=false
+                    grip.scripts.OnMouseDown(grip,"RightButton")
+                    assert(not grip.scripts.OnUpdate and finishes==0)
+                    grip.scripts.OnMouseDown(grip,"LeftButton")
+                    grip.scripts.OnUpdate(grip,.1)
+                    assert(f:GetWidth()==w and f:GetHeight()==h and f.points==original, "resize jumped on a stationary press")
+                    cursorX,cursorY = 620,280
+                    grip.scripts.OnUpdate(grip,.1)
+                    assert(f:GetWidth()==w+10 and f:GetHeight()==h+10, "wrong cursor delta")
+                    local point,parent,relative,x,y=f:GetPoint()
+                    assert(point=="TOPLEFT" and parent==UIParent and relative=="BOTTOMLEFT"
+                        and x==cx-w/2 and y==cy+h/2, "opposite corner moved")
+                    cursorX,cursorY = 1000,-1000
+                    grip.scripts.OnUpdate(grip,.1)
+                    assert(f:GetWidth()==450 and f:GetHeight()==350, "maximum bounds ignored")
+                    cursorX,cursorY = -1000,1000
+                    grip.scripts.OnUpdate(grip,.1)
+                    assert(f:GetWidth()==300 and f:GetHeight()==200, "minimum bounds ignored")
+                    grip.scripts.OnMouseUp(grip,"LeftButton")
+                    grip:FinishSizing()
+                    assert(finishes==1 and not grip.scripts.OnUpdate)
+                    grip.scripts.OnMouseDown(grip,"LeftButton")
+                    grip.scripts.OnHide(grip)
+                    assert(finishes==2 and not grip.scripts.OnUpdate)
+                    f:Show()
                     local anchor=f.content.points[1]
                     assert((not not f.bazIcon)==(not not icon))
                     local hit=f:SetWindowIcon(123)
@@ -129,6 +156,22 @@ for folder in sources:
     assert(alt.restY==47)
     bag:SetWindowIcon(123)
     assert(select(4,alt:GetPoint())==0)
+    local rightWindow=host:CreateWindow({icon=123})
+    local right=host:AttachWindowSideTabs(rightWindow,{},function(_,id) clicked=id end,{side="right"})
+    local first=right:AddTab({id="primary",icon=123,title="Primary"})
+    local second=right:AddTab({id="secondary",icon=234,title="Secondary"})
+    right:SetVisible({"primary","secondary"})
+    assert(first:GetPoint()=="TOPLEFT" and select(3,first:GetPoint())=="TOPRIGHT")
+    assert(first.pullArt==first.Icon and rightWindow.clamp[2]>0)
+    right:SetEnabled("secondary",false,"Locked")
+    assert(second.tooltipText=="Locked" and second.pullArt.desaturated)
+    clicked=nil
+    second.scripts.OnMouseUp(second,"LeftButton",true)
+    assert(not clicked)
+    right:SetVisible({"primary"})
+    assert(first:IsShown() and not second:IsShown())
+    right:SetVisible({})
+    assert(not first:IsShown() and rightWindow.clamp[2]==0)
     local changes=0
     local f=host:CreateWindow({width=300,tabs={{id="one",name="General"},{id="two",name="Trainers"}},
         footerHeight=30, onTabChanged=function(w,key,page)
@@ -163,6 +206,24 @@ for folder in sources:
     assert(captioned.TitleText:GetText()=="Copy chat" and not captioned.bazClose)
     local panel=host:CreateWindow({titleBar=false})
     assert(not panel.bazClose and not panel.bazIcon and not rawget(panel,"TitleText"))
+    assert(panel.bazGame==panel.NineSlice and panel.bazGame.bazTitleBar==false)
+    local gold=host:CreateWindow({titleBar=false,width=250,height=150})
+    local legacy=host:CreateWindow({style="game",titleBar=false,width=250,height=150})
+    assert(legacy.bazGame.TopEdge:GetAtlas()==gold.bazGame.TopEdge:GetAtlas())
+    local game=gold.bazGame
+    assert(game==gold.NineSlice and game.layoutName=="ButtonFrameTemplateNoPortrait")
+    assert(not gold.bazClose and not rawget(gold,"TitleText") and game.bazTitleBar==false)
+    assert(game.TopLeftCorner:GetAtlas()==game.BottomLeftCorner:GetAtlas())
+    assert(game.TopRightCorner:GetAtlas()==game.BottomRightCorner:GetAtlas())
+    assert(game.TopEdge:GetAtlas()==game.BottomEdge:GetAtlas())
+    assert(game.TopEdge.coords[2]==1-3/game.BottomEdge:GetHeight() and game.TopEdge.coords[4]==0)
+    assert(game.TopEdge:GetHeight()==game.BottomEdge:GetHeight()-3)
+    assert(select(4,game.TopLeftCorner:GetPoint())==-8 and select(5,game.TopLeftCorner:GetPoint())==0)
+    assert(select(4,game.TopRightCorner:GetPoint())==4 and select(5,game.TopRightCorner:GetPoint())==0)
+    assert(host:AttachGameFrame(gold,.5,true)==game and game.bazTitleBar)
+    assert(game.TopEdge:GetAtlas()=="_UI-Frame-Metal-EdgeTop" and game.TopEdge.coords[2]==0)
+    assert(select(5,game.TopLeftCorner:GetPoint())==16)
+    assert(host:AttachGameFrame(gold,.5,false)==game and game.bazTitleBar==false)
     local moved,closed=0,0
     local f=host:CreateWindow({name="ExampleWindow",help={rows={{"Key","Action"}}},
         onMove=function() moved=moved+1 end,onClose=function(w) closed=closed+1;w:Hide() end})
