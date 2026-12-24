@@ -16,6 +16,16 @@ for folder in sources:
     lua.execute("""
     host={title="Example", AddonMixin={}, QueueForLogin=function() end}
     private.BazSettings:Install(host,{addonName="BazExample"})
+    local title = {GetTop=function() return 100 end, GetEffectiveScale=function() return 2 end}
+    local cursor = GetCursorPosition
+    assert(host.CanMoveWindow(false) and not host.CanMoveWindow(true))
+    TestShift=true
+    assert(host.CanMoveWindow(true))
+    GetCursorPosition=function() return 0, 160 end
+    assert(host.CanMoveWindow(true, title))
+    GetCursorPosition=function() return 0, 140 end
+    assert(not host.CanMoveWindow(true, title))
+    GetCursorPosition, TestShift=cursor, false
     local widget=getmetatable(UIParent)
     function widget:SetFrameStrata(s) self.strata=s end
     function widget:GetFrameStrata() return self.strata end
@@ -207,6 +217,11 @@ for folder in sources:
     local panel=host:CreateWindow({titleBar=false})
     assert(not panel.bazClose and not panel.bazIcon and not rawget(panel,"TitleText"))
     assert(panel.bazGame==panel.NineSlice and panel.bazGame.bazTitleBar==false)
+    local widget=getmetatable(UIParent)
+    function widget:SetVertexOffset(index,x,y)
+        self.offsets=self.offsets or {}
+        self.offsets[index]={x,y}
+    end
     local gold=host:CreateWindow({titleBar=false,width=250,height=150})
     local legacy=host:CreateWindow({style="game",titleBar=false,width=250,height=150})
     assert(legacy.bazGame.TopEdge:GetAtlas()==gold.bazGame.TopEdge:GetAtlas())
@@ -220,10 +235,28 @@ for folder in sources:
     assert(game.TopEdge:GetHeight()==game.BottomEdge:GetHeight()-3)
     assert(select(4,game.TopLeftCorner:GetPoint())==-8 and select(5,game.TopLeftCorner:GetPoint())==0)
     assert(select(4,game.TopRightCorner:GetPoint())==4 and select(5,game.TopRightCorner:GetPoint())==0)
+    local left,right=game.TopLeftCorner,game.TopRightCorner
+    local function checkCap(top,vertex,offset)
+        local cap=top.bazBevel
+        assert(cap:IsShown() and cap.offsets[vertex][1]==offset)
+        assert(cap:GetHeight()==math.abs(offset))
+        assert(top.offsets[1][2]==-cap:GetHeight() and top.offsets[3][2]==-cap:GetHeight())
+        assert(cap.coords[4]==top.coords[2] and cap.coords[8]==top.coords[6])
+        local original=vertex==1 and 0 or 1
+        assert(math.abs(cap.coords[vertex*2-1]-original-offset/top:GetWidth())<.00001)
+    end
+    checkCap(left,1,11)
+    checkCap(right,3,-7)
+    local cap=left.bazBevel
     assert(host:AttachGameFrame(gold,.5,true)==game and game.bazTitleBar)
+    assert(not cap:IsShown() and not right.bazBevel:IsShown())
+    assert(left.offsets[1][2]==0 and right.offsets[3][2]==0)
     assert(game.TopEdge:GetAtlas()=="_UI-Frame-Metal-EdgeTop" and game.TopEdge.coords[2]==0)
     assert(select(5,game.TopLeftCorner:GetPoint())==16)
     assert(host:AttachGameFrame(gold,.5,false)==game and game.bazTitleBar==false)
+    assert(left.bazBevel==cap)
+    checkCap(left,1,11)
+    checkCap(right,3,-7)
     local moved,closed=0,0
     local f=host:CreateWindow({name="ExampleWindow",help={rows={{"Key","Action"}}},
         onMove=function() moved=moved+1 end,onClose=function(w) closed=closed+1;w:Hide() end})
