@@ -39,6 +39,8 @@ ADDONS = {
 # Art and fonts every addon gets, from BazLib's Assets folder to the path
 # inside the addon that BazSettings and BazSkin read them from.
 ASSETS = {
+    "Assets/BazFill.tga": "Skin/Assets/BazFill.tga",
+    "Assets/BazPolished.tga": "Skin/Assets/BazPolished.tga",
     "Assets/DORISBR.TTF": "Skin/Assets/DORISBR.TTF",
 }
 

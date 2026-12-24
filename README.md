@@ -1,6 +1,6 @@
 # BazLib
 
-For a native StatusBar, call `private.BazSkin.ApplyBarTexture(bar)` and then `bar:SetStatusBarColor(r, g, b)`. This uses the desaturated Forever health fill. Framed progress bars use the same texture automatically.
+For a native StatusBar, call `private.BazSkin.ApplyBarTexture(bar)` and then `bar:SetStatusBarColor(r, g, b)`. This uses the opaque, neutral BazFill texture. Run `python build_bar.py` to regenerate the TGA and `python sync.py` to distribute it. Framed progress bars use the same texture automatically.
 
 Use `private.BazSkin.CreateProgressBar(parent, width, options)` for a framed progress bar. The default height is 30. Use `{thin=true}` for a 12-unit bar without text or tick marks. Set `height` to override either size. Call `bar:SetProgress(fraction, caption, extraFraction, color)` with fractions from 0 to 1. The last three arguments are optional. The extra fraction shows rested progress and color accepts an RGB table with `r`, `g` and `b` fields.
 
